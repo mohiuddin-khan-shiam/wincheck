@@ -1,0 +1,28 @@
+name: Feature Request
+description: Propose a new read-only diagnostic check or report format.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What workstation or developer-environment problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the proposed cmdlet/parameter and confirm it is strictly read-only.
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Compatibility Checklist
+      options:
+        - label: Strictly read-only (zero filesystem, registry, or policy mutations)
+          required: true
+        - label: Compatible with Windows PowerShell 5.1 and PowerShell 7+
+          required: true

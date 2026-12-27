@@ -1,0 +1,31 @@
+name: Bug Report
+description: Report a bug or compatibility issue in WinCheck.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Clear description of the issue and expected behavior.
+    validations:
+      required: true
+  - type: input
+    id: ps-version
+    attributes:
+      label: PowerShell Version & Edition
+      placeholder: "e.g., 5.1.26100 (Desktop) or 7.4.6 (Core)"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction Steps
+      description: Minimal read-only command(s) to reproduce the bug.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Actual Output
+      render: text

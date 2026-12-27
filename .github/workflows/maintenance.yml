@@ -1,0 +1,35 @@
+name: Maintenance
+
+on:
+  schedule:
+    # Non-round UTC slot: Tuesdays at 05:17 UTC
+    - cron: "17 5 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  manifest-and-smoke-check:
+    name: Scheduled read-only manifest & smoke check
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate manifest and run standalone test suite
+        shell: pwsh
+        run: |
+          Test-ModuleManifest -Path .\WinCheck.psd1 -ErrorAction Stop | Select-Object Name, Version, PowerShellVersion, CompatiblePSEditions
+          & .\tests\Invoke-StandaloneTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Smoke test Markdown export
+        shell: pwsh
+        run: |
+          Import-Module .\WinCheck.psd1 -Force
+          $md = Invoke-WinCheck -Include Path,Tools,DiskSpace -SkipAclCheck -SkipToolVersion -Format Markdown
+          if ([string]::IsNullOrWhiteSpace($md)) {
+            throw "Markdown report output was empty."
+          }
+          Write-Output "Smoke check succeeded ($($md.Length) characters)."

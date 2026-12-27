@@ -1,0 +1,17 @@
+# Generated reports and local artifacts
+*.json
+!examples/*.json
+report*.md
+out/
+dist/
+coverage/
+testResults*.xml
+
+# OS / Editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
