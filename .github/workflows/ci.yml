@@ -15,26 +15,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  analyze-and-test:
-    name: PSScriptAnalyzer + Tests (${{ matrix.shell }})
+  windows-powershell-51:
+    name: PSScriptAnalyzer + Tests (Windows PowerShell 5.1)
     runs-on: windows-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        shell: ["powershell", "pwsh"]
-
+    defaults:
+      run:
+        shell: powershell
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Run zero-dependency standalone tests
-        shell: ${{ matrix.shell }}
         run: |
           & .\tests\Invoke-StandaloneTests.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Install PSScriptAnalyzer and Pester v5
-        shell: ${{ matrix.shell }}
         run: |
           Set-PSRepository -Name PSGallery -InstallationPolicy Trusted -ErrorAction SilentlyContinue
           if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer)) {
@@ -46,7 +42,6 @@ jobs:
           }
 
       - name: Run PSScriptAnalyzer
-        shell: ${{ matrix.shell }}
         run: |
           Import-Module PSScriptAnalyzer
           $issues = @(Invoke-ScriptAnalyzer -Path . -Recurse -Settings .\PSScriptAnalyzerSettings.psd1)
@@ -61,7 +56,55 @@ jobs:
           Write-Output "PSScriptAnalyzer completed with $($issues.Count) finding(s) (0 errors)."
 
       - name: Run Pester v5 tests
-        shell: ${{ matrix.shell }}
+        run: |
+          Import-Module Pester -MinimumVersion 5.0.0
+          $config = New-PesterConfiguration
+          $config.Run.Path = '.\tests\WinCheck.Tests.ps1'
+          $config.Run.Exit = $true
+          $config.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $config
+
+  powershell-7:
+    name: PSScriptAnalyzer + Tests (PowerShell 7)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run zero-dependency standalone tests
+        run: |
+          & .\tests\Invoke-StandaloneTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install PSScriptAnalyzer and Pester v5
+        run: |
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted -ErrorAction SilentlyContinue
+          if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer)) {
+            Install-Module -Name PSScriptAnalyzer -Scope CurrentUser -Force -SkipPublisherCheck
+          }
+          $pester = Get-Module -ListAvailable -Name Pester | Where-Object { $_.Version.Major -ge 5 }
+          if (-not $pester) {
+            Install-Module -Name Pester -MinimumVersion 5.0.0 -Scope CurrentUser -Force -SkipPublisherCheck
+          }
+
+      - name: Run PSScriptAnalyzer
+        run: |
+          Import-Module PSScriptAnalyzer
+          $issues = @(Invoke-ScriptAnalyzer -Path . -Recurse -Settings .\PSScriptAnalyzerSettings.psd1)
+          if ($issues.Count -gt 0) {
+            $issues | Format-Table -AutoSize | Out-String | Write-Output
+            $errors = @($issues | Where-Object { $_.Severity -eq 'Error' })
+            if ($errors.Count -gt 0) {
+              Write-Error "PSScriptAnalyzer reported $($errors.Count) error(s)."
+              exit 1
+            }
+          }
+          Write-Output "PSScriptAnalyzer completed with $($issues.Count) finding(s) (0 errors)."
+
+      - name: Run Pester v5 tests
         run: |
           Import-Module Pester -MinimumVersion 5.0.0
           $config = New-PesterConfiguration
